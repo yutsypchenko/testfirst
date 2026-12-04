@@ -1,4 +1,5 @@
 import { getApp, getApps, initializeApp, type FirebaseOptions } from "firebase/app";
+import { getAuth } from "firebase/auth";
 import { getDatabase } from "firebase/database";
 
 function getEnvironmentConfig(): Partial<FirebaseOptions> | null {
@@ -18,9 +19,7 @@ function getEnvironmentConfig(): Partial<FirebaseOptions> | null {
     typeof config.databaseURL === "string" &&
     typeof config.projectId === "string" &&
     typeof config.appId === "string"
-  ) {
-    return config;
-  }
+  ) return config;
 
   return null;
 }
@@ -29,36 +28,23 @@ async function loadFirebaseConfig(): Promise<Partial<FirebaseOptions>> {
   const environmentConfig = getEnvironmentConfig();
   if (environmentConfig) return environmentConfig;
 
-  const configPaths = [
+  for (const path of [
     `${import.meta.env.BASE_URL}firebase-config.json`,
     `${import.meta.env.BASE_URL}firebase-config.example.json`,
-  ];
-
-  for (const path of configPaths) {
+  ]) {
     const response = await fetch(path);
     if (!response.ok) continue;
-
     const config = (await response.json()) as Partial<FirebaseOptions>;
-    if (
-      typeof config.apiKey === "string" &&
-      typeof config.authDomain === "string" &&
-      typeof config.databaseURL === "string" &&
-      typeof config.projectId === "string" &&
-      typeof config.appId === "string"
-    ) {
-      return config;
-    }
+    if (typeof config.apiKey === "string" && typeof config.authDomain === "string" &&
+      typeof config.databaseURL === "string" && typeof config.projectId === "string" &&
+      typeof config.appId === "string") return config;
   }
 
-  throw new Error(
-    "Не вдалося завантажити налаштування Firebase. Додайте VITE_FIREBASE_* у Vercel Environment Variables або перевірте JSON-файл конфігурації."
-  );
+  throw new Error("Не вдалося завантажити налаштування Firebase. Перевірте VITE_FIREBASE_* у Vercel Environment Variables.");
 }
 
 export async function connectFirebase() {
   const config = await loadFirebaseConfig();
-
-  // Reuse the default app: React StrictMode may run effects twice in development.
   const app = getApps().length > 0 ? getApp() : initializeApp(config as FirebaseOptions);
-  return getDatabase(app);
+  return { db: getDatabase(app), auth: getAuth(app) };
 }
