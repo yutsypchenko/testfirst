@@ -1,9 +1,9 @@
 {
-  "apiKey": "YOUR_API_KEY",
-  "authDomain": "YOUR_PROJECT.firebaseapp.com",
-  "databaseURL": "https://YOUR_PROJECT-default-rtdb.REGION.firebasedatabase.app",
-  "projectId": "YOUR_PROJECT",
-  "storageBucket": "YOUR_PROJECT.firebasestorage.app",
-  "messagingSenderId": "YOUR_SENDER_ID",
-  "appId": "YOUR_APP_ID"
+  "apiKey": "AIzaSyAHyV-wWiMcU3VrF250CdUDCYslUP5Qd3k",
+  "authDomain": "firsttest-a1063.firebaseapp.com",
+  "databaseURL": "https://firsttest-a1063-default-rtdb.europe-west1.firebasedatabase.app",
+  "projectId": "firsttest-a1063",
+  "storageBucket": "firsttest-a1063.firebasestorage.app",
+  "messagingSenderId": "859208772063",
+  "appId": "1:859208772063:web:8ddc361f8f016ac2d9fc6a"
 }
