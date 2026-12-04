@@ -1,22 +1,35 @@
 import { getApp, getApps, initializeApp, type FirebaseOptions } from "firebase/app";
 import { getDatabase } from "firebase/database";
 
-export async function connectFirebase() {
-  const response = await fetch(`${import.meta.env.BASE_URL}firebase-config.json`);
-  if (!response.ok) {
-    throw new Error("Не знайдено public/firebase-config.json. Створіть його на основі public/firebase-config.example.json та додайте налаштування Firebase.");
+async function loadFirebaseConfig(): Promise<Partial<FirebaseOptions>> {
+  const configPaths = [
+    `${import.meta.env.BASE_URL}firebase-config.json`,
+    `${import.meta.env.BASE_URL}firebase-config.example.json`,
+  ];
+
+  for (const path of configPaths) {
+    const response = await fetch(path);
+    if (!response.ok) continue;
+
+    const config = (await response.json()) as Partial<FirebaseOptions>;
+    if (
+      typeof config.apiKey === "string" &&
+      typeof config.authDomain === "string" &&
+      typeof config.databaseURL === "string" &&
+      typeof config.projectId === "string" &&
+      typeof config.appId === "string"
+    ) {
+      return config;
+    }
   }
 
-  const config = (await response.json()) as Partial<FirebaseOptions>;
-  if (
-    typeof config.apiKey !== "string" ||
-    typeof config.authDomain !== "string" ||
-    typeof config.databaseURL !== "string" ||
-    typeof config.projectId !== "string" ||
-    typeof config.appId !== "string"
-  ) {
-    throw new Error("Файл public/firebase-config.json має некоректний формат або неповні налаштування.");
-  }
+  throw new Error(
+    "Не вдалося завантажити налаштування Firebase. Перевірте public/firebase-config.json або public/firebase-config.example.json."
+  );
+}
+
+export async function connectFirebase() {
+  const config = await loadFirebaseConfig();
 
   // Reuse the default app: React StrictMode may run effects twice in development.
   const app = getApps().length > 0 ? getApp() : initializeApp(config as FirebaseOptions);
