@@ -1,14 +1,46 @@
-# testfirst
+# Разом — загальний чат
 
-A simple real-time group chat built with HTML, CSS, JavaScript modules and Firebase Realtime Database.
+Адаптивний груповий чат на **React, TypeScript, CSS, Vite та Firebase Realtime Database**.
 
-## Setup
+## Можливості
 
-1. Copy `firebase-config.example.json` to `firebase-config.json`.
-2. Add your Firebase project's web app configuration to `firebase-config.json`.
-3. Configure Firebase Realtime Database rules before using the chat.
-4. Serve the project from a local web server (ES modules do not work reliably from `file://`).
+- Одна спільна розмова для всіх учасників
+- Вхід за нікнеймом без аватарів
+- Повідомлення в реальному часі
+- Час надсилання та розділення історії за датами
+- Статуси прочитання повідомлень
+- Адаптивний інтерфейс для комп'ютерів і телефонів
 
-The real `firebase-config.json` file is intentionally ignored by Git and must not be committed. The example file contains placeholders only.
+## Встановлення та запуск
 
-**Security note:** Firebase web app configuration (including `apiKey`) is client-side configuration, not a server-side secret. Protect database data with Firebase Authentication and correctly configured Realtime Database Security Rules. A public chat that permits unauthenticated writes can be abused.
+Потрібен Node.js 18 або новіший.
+
+1. Встановіть залежності:
+
+   ```bash
+   npm install
+   ```
+
+2. Створіть файл конфігурації Firebase у папці `public`:
+
+   Скопіюйте `public/firebase-config.example.json` у `public/firebase-config.json` та заповніть значеннями Web App configuration з Firebase Console.
+
+3. Запустіть режим розробки:
+
+   ```bash
+   npm run dev
+   ```
+
+4. Для production-збірки:
+
+   ```bash
+   npm run build
+   ```
+
+   Готові файли будуть у папці `dist`.
+
+## Firebase
+
+Проєкт використовує Firebase Realtime Database. Налаштуйте правила доступу до бази даних перед публікацією. Конфігурація Firebase Web App є клієнтською, а не серверним секретом; захист даних забезпечується Firebase Authentication та правилами Realtime Database. Не залишайте необмежений публічний запис у production.
+
+Файл `public/firebase-config.json` не додається до Git. Для нього є шаблон `public/firebase-config.example.json`.
