@@ -1,5 +1,5 @@
 # Firebase web configuration (local only)
-firebase-config.js
+firebase-config.json
 
 # Local/editor files
 .DS_Store
