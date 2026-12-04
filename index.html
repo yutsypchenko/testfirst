@@ -18,7 +18,12 @@
 </main>
 <div class="overlay" id="overlay"><form class="modal" id="nameForm"><h1>Ласкаво просимо!</h1><p>Оберіть нікнейм, під яким вас бачитимуть інші учасники загального чату.</p><label for="nickname">Ваш нікнейм</label><input id="nickname" maxlength="24" placeholder="Наприклад, Олексій" required><button class="primary">Увійти до чату</button><div class="error" id="error"></div></form></div>
 <script type="module">
-import { firebaseConfig } from "./firebase-config.js";
+// Завантажуємо налаштування Firebase з локального JSON-файлу.
+const configResponse = await fetch("./firebase-config.json");
+if (!configResponse.ok) {
+  throw new Error("Не знайдено firebase-config.json. Створіть його на основі firebase-config.example.json.");
+}
+const firebaseConfig = await configResponse.json();
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
 import { getDatabase,ref,push,onValue,update,serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-database.js";
 const app=initializeApp(firebaseConfig),db=getDatabase(app),messagesRef=ref(db,"messages");
