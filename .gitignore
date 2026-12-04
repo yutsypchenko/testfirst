@@ -1,6 +1,7 @@
-# Firebase web configuration (local only)
+node_modules/
+dist/
+.firebase/
+firebase-debug.log
 firebase-config.json
-
-# Local/editor files
 .DS_Store
 .vscode/
