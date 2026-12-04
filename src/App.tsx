@@ -180,7 +180,20 @@ export default function App() {
       setUser(next);
     } catch (reason) {
       console.error("Google sign-in failed", reason);
-      setError("Не вдалося увійти через Google. Перевірте, чи ввімкнено Google у Firebase Authentication та чи додано домен сайту до Authorized domains.");
+      const code = typeof reason === "object" && reason !== null && "code" in reason
+        ? String((reason as { code?: unknown }).code || "")
+        : "";
+      const messages: Record<string, string> = {
+        "auth/operation-not-allowed": "Вхід через Google вимкнено. У Firebase Console відкрийте Authentication → Sign-in method і ввімкніть Google.",
+        "auth/unauthorized-domain": "Домен цього сайту не дозволений у Firebase. Додайте його в Authentication → Settings → Authorized domains.",
+        "auth/popup-blocked": "Браузер заблокував спливаюче вікно Google. Дозвольте спливаючі вікна для цього сайту та спробуйте ще раз.",
+        "auth/popup-closed-by-user": "Вікно входу Google було закрито до завершення авторизації.",
+        "auth/cancelled-popup-request": "Попередній запит входу ще обробляється. Спробуйте ще раз за мить.",
+        "auth/network-request-failed": "Не вдалося зв’язатися із сервісом авторизації. Перевірте інтернет-з’єднання та спробуйте ще раз.",
+        "auth/invalid-api-key": "Firebase відхилив API key. Перевірте VITE_FIREBASE_API_KEY у змінних середовища Vercel.",
+        "auth/unauthorized-continue-uri": "Firebase відхилив адресу повернення. Перевірте домен сайту та налаштування Firebase Authentication.",
+      };
+      setError(messages[code] || `Не вдалося увійти через Google.${code ? ` Код помилки: ${code}.` : " Перевірте налаштування Firebase Authentication та Authorized domains."}`);
     } finally { setAuthLoading(false); }
   }
 
