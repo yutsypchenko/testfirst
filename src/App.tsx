@@ -12,6 +12,8 @@ import type { ChatMessage, ChatUser, OnlineUser } from "./types";
 
 const USER_KEY = "razom-user";
 const GENERAL_CHAT = "general";
+const GENERAL_MESSAGE_RETENTION_MS = 24 * 60 * 60 * 1000;
+const GENERAL_MESSAGE_CLEANUP_INTERVAL_MS = 5 * 60 * 1000;
 type ChatSummary = { peerId: string; peerName: string; peerPhotoURL?: string; lastMessage?: string; updatedAt?: number };
 type ChatSelection = { id: string; kind: "general" | "direct"; peer?: ChatUser };
 
@@ -108,7 +110,10 @@ export default function App() {
     const path = selection.kind === "general" ? "messages" : `chats/${selection.id}/messages`;
     const unsubscribe = onValue(ref(database, path), snapshot => {
       const raw = snapshot.val() as Record<string, Omit<ChatMessage, "id">> | null;
-      const next = Object.entries(raw ?? {}).map(([id, message]) => ({ id, ...message }))
+      const cutoff = Date.now() - GENERAL_MESSAGE_RETENTION_MS;
+      const next = Object.entries(raw ?? {}).filter(([, message]) => selection.kind !== "general" ||
+        typeof message.createdAt !== "number" || message.createdAt >= cutoff)
+        .map(([id, message]) => ({ id, ...message }))
         .sort((a, b) => (a.createdAt ?? 0) - (b.createdAt ?? 0));
       setMessages(next);
       if (selection.kind === "direct") {
@@ -126,6 +131,36 @@ export default function App() {
     }, reason => setError(reason.message));
     return unsubscribe;
   }, [database, user, selection]);
+
+  useEffect(() => {
+    if (!database || !user) return;
+    let running = false;
+    const cleanupExpiredMessages = async () => {
+      if (running) return;
+      running = true;
+      try {
+        const [snapshot, offsetSnapshot] = await Promise.all([
+          get(ref(database, "messages")),
+          get(ref(database, ".info/serverTimeOffset")),
+        ]);
+        const serverNow = Date.now() + (Number(offsetSnapshot.val()) || 0);
+        const cutoff = serverNow - GENERAL_MESSAGE_RETENTION_MS;
+        const raw = snapshot.val() as Record<string, Pick<ChatMessage, "createdAt">> | null;
+        const updates: Record<string, null> = {};
+        Object.entries(raw ?? {}).forEach(([id, message]) => {
+          if (typeof message.createdAt === "number" && message.createdAt < cutoff) updates[`messages/${id}`] = null;
+        });
+        if (Object.keys(updates).length) await update(ref(database), updates);
+      } catch (reason) {
+        console.warn("Expired group messages cleanup failed", reason);
+      } finally {
+        running = false;
+      }
+    };
+    void cleanupExpiredMessages();
+    const timer = window.setInterval(() => void cleanupExpiredMessages(), GENERAL_MESSAGE_CLEANUP_INTERVAL_MS);
+    return () => window.clearInterval(timer);
+  }, [database, user]);
 
   useEffect(() => {
     const feed = feedRef.current;
