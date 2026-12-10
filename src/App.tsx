@@ -221,7 +221,15 @@ export default function App() {
     try {
       const chatRef = ref(database, `chats/${id}`);
       const ownIndex = await get(ref(database, `userChats/${user.id}/${id}`));
-      if (!ownIndex.exists()) await set(chatRef, { members: { [user.id]: true, [person.id]: true }, createdAt: serverTimestamp() });
+      if (!ownIndex.exists()) {
+        try {
+          await set(chatRef, { members: { [user.id]: true, [person.id]: true }, createdAt: serverTimestamp() });
+        } catch (reason) {
+          const existing = await get(chatRef);
+          const members = existing.val()?.members as Record<string, boolean> | undefined;
+          if (!members?.[user.id]) throw reason;
+        }
+      }
       await update(ref(database), {
         [`userChats/${user.id}/${id}/peerId`]: person.id,
         [`userChats/${user.id}/${id}/peerName`]: person.name,
