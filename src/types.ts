@@ -2,7 +2,7 @@ export interface ChatUser {
   id: string;
   name: string;
   photoURL?: string;
-  authType?: "google" | "guest";
+  authType?: "google";
 }
 
 export interface ChatMessage {
@@ -20,3 +20,4 @@ export interface OnlineUser {
   name: string;
   photoURL?: string;
 }
+
