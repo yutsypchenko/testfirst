@@ -88,11 +88,12 @@ export default function App() {
       if (!active) return;
       setDatabase(db); setAuth(firebaseAuth);
       onAuthStateChanged(firebaseAuth, firebaseUser => {
-        if (firebaseUser && !firebaseUser.isAnonymous) {
+        const hasGoogleProvider = firebaseUser?.providerData.some(provider => provider.providerId === "google.com");
+        if (firebaseUser && hasGoogleProvider) {
           const next = fromFirebaseUser(firebaseUser);
           localStorage.setItem(USER_KEY, JSON.stringify(next)); setUser(next);
         } else {
-          if (firebaseUser?.isAnonymous) { localStorage.removeItem(USER_KEY); void firebaseSignOut(firebaseAuth); }
+          if (firebaseUser) { localStorage.removeItem(USER_KEY); void firebaseSignOut(firebaseAuth); }
           const saved = getSavedUser();
           if (saved) localStorage.removeItem(USER_KEY);
           setUser(null);
