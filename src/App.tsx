@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import {
-  GoogleAuthProvider, onAuthStateChanged, signInAnonymously, signInWithPopup,
+  GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut as firebaseSignOut,
   type Auth, type User as FirebaseUser,
 } from "firebase/auth";
 import {
@@ -21,10 +21,10 @@ function getSavedUser(): ChatUser | null {
     if (!raw) return null;
     const value: unknown = JSON.parse(raw);
     if (value && typeof value === "object" && "id" in value && "name" in value &&
-      typeof value.id === "string" && typeof value.name === "string") {
+      typeof value.id === "string" && typeof value.name === "string" && "authType" in value && value.authType === "google") {
       return { id: value.id, name: value.name,
         photoURL: "photoURL" in value && typeof value.photoURL === "string" ? value.photoURL : undefined,
-        authType: "authType" in value && value.authType === "google" ? "google" : "guest" };
+        authType: "google" };
     }
   } catch { localStorage.removeItem(USER_KEY); }
   return null;
@@ -64,7 +64,6 @@ function directChatId(first: string, second: string) {
 
 export default function App() {
   const [user, setUser] = useState<ChatUser | null>(getSavedUser);
-  const [nickname, setNickname] = useState("");
   const [database, setDatabase] = useState<Database | null>(null);
   const [auth, setAuth] = useState<Auth | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -89,14 +88,14 @@ export default function App() {
       if (!active) return;
       setDatabase(db); setAuth(firebaseAuth);
       onAuthStateChanged(firebaseAuth, firebaseUser => {
-        if (firebaseUser) {
-          const next = firebaseUser.isAnonymous
-            ? { id: firebaseUser.uid, name: getSavedUser()?.name || "Гість", authType: "guest" as const }
-            : fromFirebaseUser(firebaseUser);
+        if (firebaseUser && !firebaseUser.isAnonymous) {
+          const next = fromFirebaseUser(firebaseUser);
           localStorage.setItem(USER_KEY, JSON.stringify(next)); setUser(next);
         } else {
+          if (firebaseUser?.isAnonymous) { localStorage.removeItem(USER_KEY); void firebaseSignOut(firebaseAuth); }
           const saved = getSavedUser();
-          if (saved?.authType === "google") { localStorage.removeItem(USER_KEY); setUser(null); }
+          if (saved) localStorage.removeItem(USER_KEY);
+          setUser(null);
         }
       });
     }).catch((reason: unknown) => { if (active) setError(reason instanceof Error ? reason.message : "Не вдалося підключитися до Firebase."); });
@@ -175,23 +174,6 @@ export default function App() {
     if (feed) stickToBottom.current = feed.scrollHeight - feed.scrollTop - feed.clientHeight < 140;
   }
 
-  async function enter(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault(); const name = nickname.trim().replace(/\s+/g, " ").slice(0, 24);
-    if (!name) return;
-    if (!auth) { setError("Ще підключаємося до Firebase. Спробуйте за мить."); return; }
-    const pending: ChatUser = { id: getSavedUser()?.id ?? crypto.randomUUID(), name, authType: "guest" };
-    localStorage.setItem(USER_KEY, JSON.stringify(pending));
-    try {
-      const result = await signInAnonymously(auth);
-      const next: ChatUser = { id: result.user.uid, name, authType: "guest" };
-      localStorage.setItem(USER_KEY, JSON.stringify(next)); setUser(next);
-    } catch (reason) {
-      console.error("Anonymous sign-in failed", reason);
-      localStorage.removeItem(USER_KEY);
-      setError("Не вдалося приєднатися. У Firebase Authentication увімкніть Anonymous sign-in.");
-    }
-  }
-
   async function signInGoogle() {
     if (!auth || authLoading) return;
     setAuthLoading(true); setError("");
@@ -211,7 +193,7 @@ export default function App() {
   }
 
   async function signOut() {
-    if (auth) await (await import("firebase/auth")).signOut(auth);
+    if (auth) await firebaseSignOut(auth);
     localStorage.removeItem(USER_KEY); setUser(null); setMessages([]);
   }
 
@@ -276,18 +258,14 @@ export default function App() {
   }
 
   if (!user) {
-    return <main className="welcome-screen"><form className="welcome-card" onSubmit={enter}>
+    return <main className="welcome-screen"><section className="welcome-card">
       <div className="brand-mark">✉</div><p className="eyebrow">ПРОСТІР ДЛЯ СПІЛКУВАННЯ</p>
       <h1>Усі на зв’язку.<br /><span>Усе просто.</span></h1>
-      <p className="welcome-copy">Увійдіть через Google або приєднайтеся до загального чату за нікнеймом.</p>
+      <p className="welcome-copy">Увійдіть через Google, щоб спілкуватися в загальному та особистих чатах.</p>
       <button className="google-button" type="button" onClick={() => void signInGoogle()} disabled={!auth || authLoading}><span className="google-g">G</span>{authLoading ? "Виконуємо вхід…" : "Продовжити з Google"}</button>
-      <div className="login-divider"><span>або за нікнеймом</span></div>
-      <label htmlFor="nickname">Як до вас звертатися?</label>
-      <input id="nickname" maxLength={24} placeholder="Ваш нікнейм" value={nickname} onChange={event => setNickname(event.target.value)} />
       {error && <p className="error-text">{error}</p>}
-      <button className="primary-button" type="submit" disabled={!nickname.trim()}>Увійти до загального чату <span>→</span></button>
-      <p className="privacy-note">Нікнейм створить тимчасовий захищений гостьовий акаунт</p>
-    </form></main>;
+      <p className="privacy-note">Ваші розмови доступні після входу до акаунта Google</p>
+    </section></main>;
   }
 
   const currentTitle = selection.kind === "general" ? "Загальний чат" : selection.peer?.name || chatSummaries[selection.id]?.peerName || "Особистий чат";
