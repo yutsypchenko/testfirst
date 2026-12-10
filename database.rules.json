@@ -11,7 +11,7 @@
     "messages": {
       ".read": "auth != null && auth.token.firebase.sign_in_provider === 'google.com'",
       "$messageId": {
-        ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && ((!data.exists() && newData.child('senderId').val() === auth.uid) || data.child('senderId').val() === auth.uid)",
+        ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && ((!data.exists() && newData.child('senderId').val() === auth.uid) || data.child('senderId').val() === auth.uid || (!newData.exists() && data.child('createdAt').val() < now - 86400000))",
         "readBy": {
           "$uid": {
             ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.uid === $uid"
